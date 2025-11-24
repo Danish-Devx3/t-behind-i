@@ -1,8 +1,11 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
-import DiscordProvider from "next-auth/providers/discord";
+import Credential from "next-auth/providers/credentials";
+import { loginSchema } from "~/schemas/auth";
 
 import { db } from "~/server/db";
+import bcrypt from "bcryptjs";
+import { any, ZodArray } from "zod";
 
 /**
  * Module augmentation for `next-auth` types. Allows us to add custom properties to the `session`
@@ -25,6 +28,21 @@ declare module "next-auth" {
   // }
 }
 
+declare module "@auth/core/jwt" {
+  interface JWT {
+    id: string;
+  }
+}
+
+// export const authOptions: NextAuthO = {
+//   callbacks: {
+//     jwt({token, user}){
+      
+//     }
+//   }
+// };
+
+
 /**
  * Options for NextAuth.js used to configure adapters, providers, callbacks, etc.
  *
@@ -32,7 +50,42 @@ declare module "next-auth" {
  */
 export const authConfig = {
   providers: [
-    DiscordProvider,
+    Credential({
+      credentials: {
+        email: {},
+        password: {}
+      },
+      async authorize(credentials){
+        try {
+          const {email, password} = await loginSchema.parseAsync(credentials);
+
+          const user = await db.user.findUnique({
+            where: {
+              email: email
+            }
+          })
+
+          
+          if(!user){
+            throw new Error("User not found")
+          }
+
+          const validPassword = await bcrypt.compare(password, user.password);
+
+          if(!validPassword){
+            return null;
+          }
+
+          return user
+        } catch (error) {
+          if(error instanceof ZodArray){
+            return null
+          }
+        }
+
+        return null
+      }
+    }),
     /**
      * ...add more providers here.
      *
@@ -43,14 +96,33 @@ export const authConfig = {
      * @see https://next-auth.js.org/providers/github
      */
   ],
-  adapter: PrismaAdapter(db),
+
+    
+
+  session: {
+    strategy: "jwt",
+  },
+
+
+  pages: {
+    signIn: "/login",
+  },
+  adapter: PrismaAdapter(db as unknown as import("@prisma/client").PrismaClient),
+  
   callbacks: {
-    session: ({ session, user }) => ({
-      ...session,
-      user: {
-        ...session.user,
-        id: user.id,
-      },
-    }),
+    jwt: ({token, user})=>{
+      if(user){
+        token.id = user.id
+      }
+
+      return token;
+    },
+
+    session: ({ session, token }) => {
+      session.user.id= token.id as string
+      return session;
+    },
+
+    
   },
 } satisfies NextAuthConfig;
