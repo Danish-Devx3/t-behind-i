@@ -1,6 +1,7 @@
 
 import { redirect } from 'next/navigation';
 import React from 'react'
+import Register from '~/components/register';
 import { auth } from '~/server/auth';
 
 async function Page() {
@@ -10,9 +11,9 @@ async function Page() {
         redirect("/dashboard");
     }
   return (
-    <div>
-      
-    </div>
+    <>
+      <Register />
+    </>
   )
 }
 

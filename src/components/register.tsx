@@ -15,38 +15,33 @@ import { Label } from "@radix-ui/react-label";
 import { Input } from "./ui/input";
 import { useForm } from "react-hook-form";
 import type z from "zod";
-import { loginSchema } from "~/schemas/auth";
+import { registerSchema } from "~/schemas/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { signUp } from "~/actions/auth";
 
-type FormValues = z.infer<typeof loginSchema>;
+type FormValues = z.infer<typeof registerSchema>;
 
 function Register() {
   const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(registerSchema),
   });
 
   const router = useRouter();
 
   const onSubmit = async (data: FormValues) => {
-    const res = await signIn("credentials", {
-      email: data.email,
-      password: data.password,
-      callbackUrl: "/dashboard",
-      redirect: false,
-    });
+    const err = await signUp(data.email, data.password);
 
-    if (res?.error) {
+    if (err) {
       toast.error("Wrong credentials", {
-        description: "Please check your email and password and try again.",
+        description: err,
       });
-    } else if (res?.ok) {
-      toast.success("Logged in successfully", {
-        description: "You have successfully logged in.",
+    } else {
+      toast.success("Account created successfully", {
+        description: "You can now log in with your credentials.",
       });
-      router.push("/dashboard");
     }
   }
 
@@ -70,19 +65,28 @@ function Register() {
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
                 <Input type="email" id="email" placeholder="example@exaple.com" {...register("email")} />
+                {errors.email && <p className="text-red-500">{errors.email.message}</p>}
               </div>
 
               <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
                 <Input type="password" id="password" {...register("password")} />
+                {errors.password && <p className="text-red-500">{errors.password.message}</p>} 
               </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input type="password" id="confirmPassword" {...register("confirmPassword")} />
+                {errors.confirmPassword && <p className="text-red-500">{errors.confirmPassword.message}</p>}
+              </div>
+              
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
               <Button type="submit" className="w-full">
-                Sign in
+                Sign Up
               </Button>
-              <Link href="/signup">
-                <Button variant="link">Dont have an account?</Button>
+              <Link href="/login">
+                <Button variant="link">Already have an account?</Button>
               </Link>
             </CardFooter>
           </form>

@@ -70,11 +70,13 @@ function Login() {
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
                 <Input type="email" id="email" placeholder="example@exaple.com" {...register("email")} />
+                {errors.email && <p className="text-red-500">{errors.email.message}</p>}
               </div>
 
               <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
                 <Input type="password" id="password" {...register("password")} />
+                {errors.password && <p className="text-red-500">{errors.password.message}</p>}
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
