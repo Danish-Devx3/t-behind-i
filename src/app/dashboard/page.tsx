@@ -7,9 +7,7 @@ import { Button } from '~/components/ui/button'
 function Page() {
   return (
     <div>
-      <Button onClick={async()=>{
-        await signOut()
-      }}>LogOut</Button>
+      
     </div>
   )
 }
